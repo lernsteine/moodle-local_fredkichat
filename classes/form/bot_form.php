@@ -92,6 +92,16 @@ class bot_form extends \moodleform {
         // Only an editing aid (see amd/src/size_lock.js); it is not stored.
         $mform->addElement('advcheckbox', 'launcherproportional', get_string('launcherproportional', 'local_fredkichat'));
         $mform->setDefault('launcherproportional', 1);
+        $mform->addElement('select', 'launcherside', get_string('launcherside', 'local_fredkichat'), [
+            'right' => get_string('launcherside_right', 'local_fredkichat'),
+            'left' => get_string('launcherside_left', 'local_fredkichat'),
+        ]);
+        $mform->setDefault('launcherside', 'right');
+        $mform->addHelpButton('launcherside', 'launcherside', 'local_fredkichat');
+        $mform->addElement('text', 'launcherbottom', get_string('launcherbottom', 'local_fredkichat'), ['size' => 5]);
+        $mform->setType('launcherbottom', PARAM_INT);
+        $mform->setDefault('launcherbottom', 24);
+        $mform->addHelpButton('launcherbottom', 'launcherbottom', 'local_fredkichat');
         $mform->setDefault('logoframe', 1);
         $mform->addHelpButton('logoframe', 'logoframe', 'local_fredkichat');
 
@@ -166,9 +176,9 @@ class bot_form extends \moodleform {
                 $errors[$field] = get_string('invalidcolor', 'local_fredkichat');
             }
         }
-        $limits = ['launcherwidth' => [40, 320], 'launcherheight' => [40, 160]];
+        $limits = ['launcherwidth' => [40, 320], 'launcherheight' => [40, 160], 'launcherbottom' => [0, 400]];
         foreach ($limits as $field => [$min, $max]) {
-            $value = (int)($data[$field] ?? 68);
+            $value = (int)($data[$field] ?? ($field === 'launcherbottom' ? 24 : 68));
             if ($value < $min || $value > $max) {
                 $errors[$field] = get_string('launchersizeinvalid', 'local_fredkichat', (object)['min' => $min, 'max' => $max]);
             }

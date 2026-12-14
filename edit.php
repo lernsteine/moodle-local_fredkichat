@@ -84,6 +84,8 @@ $defaults = $bot ? clone($bot) : (object)array_merge(bot_helper::COLOURS, [
     'launchershape' => 'round',
     'launcherwidth' => 68,
     'launcherheight' => 68,
+    'launcherside' => 'right',
+    'launcherbottom' => 24,
     'footertext' => get_string('footertext_default', 'local_fredkichat'),
     'externalenabled' => 0,
 ]);
@@ -145,6 +147,8 @@ if ($data = $mform->get_data()) {
         'launchershape' => ($data->launchershape ?? '') === 'rounded' ? 'rounded' : 'round',
         'launcherwidth' => min(320, max(40, (int)($data->launcherwidth ?? 68))),
         'launcherheight' => min(160, max(40, (int)($data->launcherheight ?? 68))),
+        'launcherside' => ($data->launcherside ?? '') === 'left' ? 'left' : 'right',
+        'launcherbottom' => min(400, max(0, (int)($data->launcherbottom ?? 24))),
         'footertext' => trim($data->footertext ?? ''),
         'imprinturl' => trim($data->imprinturl ?? ''),
         'privacyurl' => trim($data->privacyurl ?? ''),

@@ -33,6 +33,8 @@
         <FIELD NAME="launchershape" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="round" SEQUENCE="false" COMMENT="Floating chat button: round or rounded (square with rounded corners)"/>
         <FIELD NAME="launcherwidth" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="68" SEQUENCE="false" COMMENT="Width of the floating chat button in px"/>
         <FIELD NAME="launcherheight" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="68" SEQUENCE="false" COMMENT="Height of the floating chat button in px"/>
+        <FIELD NAME="launcherside" TYPE="char" LENGTH="5" NOTNULL="true" DEFAULT="right" SEQUENCE="false" COMMENT="Floating chat button at the bottom right or left"/>
+        <FIELD NAME="launcherbottom" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="24" SEQUENCE="false" COMMENT="Distance of the floating chat button from the bottom edge in px"/>
         <FIELD NAME="logoframe" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Show the logo on a white frame"/>
         <FIELD NAME="blockeddomains" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Newline-separated domains blocked from embedding the bot"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

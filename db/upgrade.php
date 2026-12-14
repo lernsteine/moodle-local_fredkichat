@@ -288,5 +288,20 @@ function xmldb_local_fredkichat_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112402, 'local', 'fredkichat');
     }
 
+    if ($oldversion < 2026121400) {
+        // Side (right as before) and distance from the bottom edge (24 px as before) of the floating chat button.
+        $table = new xmldb_table('local_fredkichat_bots');
+        $fields = [
+            new xmldb_field('launcherside', XMLDB_TYPE_CHAR, '5', null, XMLDB_NOTNULL, null, 'right', 'alloweddomains'),
+            new xmldb_field('launcherbottom', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '24', 'alloweddomains'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121400, 'local', 'fredkichat');
+    }
+
     return true;
 }

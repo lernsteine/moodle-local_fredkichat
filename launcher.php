@@ -82,6 +82,8 @@ $config = [
     'radius' => ($bot->launchershape ?? '') === 'rounded' ? '18px' : '999px',
     'width' => min(320, max(40, (int)($bot->launcherwidth ?? 68))),
     'height' => min(160, max(40, (int)($bot->launcherheight ?? 68))),
+    'side' => ($bot->launcherside ?? '') === 'left' ? 'left' : 'right',
+    'bottom' => min(400, max(0, (int)($bot->launcherbottom ?? 24))),
     'accent' => preg_match('/^#[0-9A-Fa-f]{6}$/', (string)$bot->accentcolor) ? $bot->accentcolor : '#9B8975',
     'strings' => [
         'open' => get_string('launcheropen', 'local_fredkichat', $name),
@@ -108,8 +110,8 @@ $script = <<<'JS'
     style.textContent = `
         #${cfg.id} .fredkichat-launcher-button {
             position: fixed;
-            right: 24px;
-            bottom: 24px;
+            ${cfg.side}: 24px;
+            bottom: var(--fredkichat-bottom, ${cfg.bottom}px);
             width: ${cfg.width}px;
             height: ${cfg.height}px;
             border: 0;
@@ -141,11 +143,11 @@ $script = <<<'JS'
         }
         #${cfg.id} .fredkichat-launcher-panel {
             position: fixed;
-            right: 24px;
-            bottom: ${cfg.height + 36}px;
+            ${cfg.side}: 24px;
+            bottom: calc(var(--fredkichat-bottom, ${cfg.bottom}px) + ${cfg.height + 12}px);
             width: 460px;
-            height: min(680px, calc(100vh - ${cfg.height + 64}px));
-            max-height: calc(100vh - ${cfg.height + 64}px);
+            height: min(680px, calc(100vh - var(--fredkichat-bottom, ${cfg.bottom}px) - ${cfg.height + 40}px));
+            max-height: calc(100vh - var(--fredkichat-bottom, ${cfg.bottom}px) - ${cfg.height + 40}px);
             border-radius: 18px;
             background: #fff;
             box-shadow: 0 16px 48px rgba(0,0,0,.24);
@@ -203,8 +205,8 @@ $script = <<<'JS'
         }
         #${cfg.id} .fredkichat-launcher-panel.is-maximized {
             top: auto;
-            left: auto;
-            right: 16px;
+            ${cfg.side === 'left' ? 'right' : 'left'}: auto;
+            ${cfg.side}: 16px;
             bottom: 16px;
             width: min(920px, calc(100vw - 32px));
             height: min(1360px, calc(100vh - 32px));
@@ -213,8 +215,8 @@ $script = <<<'JS'
         }
         @media (max-width: 600px) {
             #${cfg.id} .fredkichat-launcher-button {
-                right: max(16px, env(safe-area-inset-right));
-                bottom: max(16px, env(safe-area-inset-bottom));
+                ${cfg.side}: max(16px, env(safe-area-inset-${cfg.side}));
+                bottom: max(var(--fredkichat-bottom-mobile, ${Math.round(cfg.bottom * 2 / 3)}px), env(safe-area-inset-bottom));
                 width: ${Math.round(cfg.width * 0.91)}px;
                 height: ${Math.round(cfg.height * 0.91)}px;
             }
@@ -299,6 +301,33 @@ $script = <<<'JS'
     root.appendChild(button);
     root.appendChild(panel);
     document.body.appendChild(root);
+
+    // Moodle shows its own help button (?) fixed in the bottom corner. When it sits in the same
+    // corner, move the chat button above it instead of covering it.
+    const placeButton = () => {
+        let bottom = cfg.bottom;
+        let mobile = Math.round(cfg.bottom * 2 / 3);
+        const help = document.querySelector('.btn-footer-popover, [data-action="footer-popover"]');
+        if (help) {
+            const rect = help.getBoundingClientRect();
+            const vw = window.innerWidth;
+            const width = vw <= 600 ? Math.round(cfg.width * 0.91) : cfg.width;
+            const edge = vw <= 600 ? 16 : 24;
+            const from = cfg.side === 'left' ? edge : vw - edge - width;
+            const to = from + width;
+            const visible = rect.width > 0 && rect.height > 0;
+            if (visible && rect.right > from && rect.left < to) {
+                const lift = Math.ceil(window.innerHeight - rect.top + 12);
+                bottom = Math.max(bottom, lift);
+                mobile = Math.max(mobile, lift);
+            }
+        }
+        root.style.setProperty('--fredkichat-bottom', bottom + 'px');
+        root.style.setProperty('--fredkichat-bottom-mobile', mobile + 'px');
+    };
+    placeButton();
+    window.addEventListener('resize', placeButton);
+    window.addEventListener('load', placeButton);
 
     const openChat = () => {
         root.classList.add('is-open');
