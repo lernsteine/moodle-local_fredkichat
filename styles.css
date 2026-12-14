@@ -165,6 +165,10 @@ body#page-local-fredkichat-embed #page [role="main"] {
     min-height: 0;
     padding: 14px;
     overflow-y: auto;
+    /* Always show a visible scrollbar, also where the system or the theme hides it until hover. */
+    scrollbar-width: auto;
+    scrollbar-color: rgba(0, 0, 0, .38) rgba(255, 255, 255, .45);
+    scrollbar-gutter: stable;
 }
 
 .fredkichat-welcome {

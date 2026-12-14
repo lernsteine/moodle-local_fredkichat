@@ -3,6 +3,7 @@
 ## 1.2.13 (2026-12-14)
 
 - The floating chat button no longer covers Moodle's own help button (?) in the bottom corner: inside Moodle it moves up above it automatically.
+- The message area of the chat always shows a visible scrollbar.
 - New options per chatbot design: "Chat button position" (bottom right as before, or bottom left) and "Chat button distance from bottom" (0–400 px, default 24).
 
 ## 1.2.12 (2026-11-24)
