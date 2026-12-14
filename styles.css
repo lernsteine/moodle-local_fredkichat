@@ -1,3 +1,10 @@
+/* The chat fills the frame; only the message area scrolls, never the whole page. */
+body#page-local-fredkichat-embed {
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
 body#page-local-fredkichat-embed #page,
 body#page-local-fredkichat-embed #page-content,
 body#page-local-fredkichat-embed #page .main-inner,
