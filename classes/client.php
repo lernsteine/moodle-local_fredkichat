@@ -165,7 +165,7 @@ class client {
             return;
         }
         try {
-            $this->stream_v2($bearer, $chatid, $message, $onchunk, $ondone, true);
+            $this->stream_v2($bearer, $chatid, $message, $onchunk, $ondone);
         } catch (\moodle_exception $e) {
             if ($e->errorcode !== 'apierror') {
                 throw $e;
@@ -176,23 +176,27 @@ class client {
             if (strpos($state['chatid'], self::V3_PREFIX) === 0) {
                 $this->stream_v3($state['bearer'], $state['chatid'], $message, $onchunk, $ondone);
             } else {
-                $this->stream_v2($state['bearer'], $state['chatid'], $message, $onchunk, $ondone, false);
+                $this->stream_v2($state['bearer'], $state['chatid'], $message, $onchunk, $ondone);
             }
         }
     }
 
     /**
-     * Send a message through the FredKI v2 chat API.
+     * Send a message through the FredKI v2 chat API. Throws 'apierror' if FredKI refuses the request.
      *
      * @param string $bearer Bearer token.
      * @param string $chatid Chat id.
      * @param string $message User message.
      * @param callable $onchunk Chunk callback.
      * @param callable $ondone Done callback.
-     * @param bool $quietrefusal Throw 'apierror' before anything was sent to the caller if FredKI refuses the request.
      */
-    private function stream_v2(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone,
-            bool $quietrefusal): void {
+    private function stream_v2(
+        string $bearer,
+        string $chatid,
+        string $message,
+        callable $onchunk,
+        callable $ondone
+    ): void {
         $payload = json_encode([
             'message' => $message,
             'stream' => true,
