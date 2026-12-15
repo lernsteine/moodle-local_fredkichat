@@ -17,7 +17,7 @@
 namespace local_fredkichat;
 
 /**
- * Chat client for the public FredKI (MaxKB v2) chat API of one agent.
+ * Chat client for the public FredKI chat API of one agent (FredKI based on MaxKB v3, with fallback to v2).
  *
  * @package    local_fredkichat
  * @copyright  2026 lernsteine.com
@@ -43,12 +43,66 @@ class client {
         $this->accesstoken = trim($accesstoken);
     }
 
+    /** @var string Prefix of chat ids opened through the FredKI v3 chat API ("v3:<agent id>:<chat id>"). */
+    private const V3_PREFIX = 'v3:';
+
+    /**
+     * Chat state of the last session that stream_message() had to replace (for example after the FredKI
+     * server was upgraded and the stored chat no longer works). Callers that keep the state should save it.
+     *
+     * @var array|null ['bearer' => string, 'chatid' => string]
+     */
+    public ?array $replacedstate = null;
+
     /**
      * Open an anonymous FredKI chat session.
+     *
+     * FredKI based on MaxKB v3 opens chats per agent (/chat/api/v3/application/<id>/open); the old
+     * global /chat/api/open is refused there. Older FredKI (MaxKB v2) only knows the old way, which is
+     * used as a fallback. The returned chat id is opaque for callers.
      *
      * @return array ['bearer' => string, 'chatid' => string]
      */
     public function open_session(): array {
+        try {
+            return $this->open_session_v3();
+        } catch (\moodle_exception $e) {
+            // Not a v3 server (or the v3 way is not available): use the v2 chat API.
+            return $this->open_session_v2();
+        }
+    }
+
+    /**
+     * Open a chat through the FredKI v3 chat API.
+     *
+     * @return array ['bearer' => string, 'chatid' => string]
+     */
+    private function open_session_v3(): array {
+        $auth = $this->json_request('POST', '/chat/api/v3/auth/anonymous', ['access_token' => $this->accesstoken], null);
+        $bearer = is_string($auth) ? $auth : (string)($auth['token'] ?? '');
+        if ($bearer === '') {
+            throw new \moodle_exception('connectionfailed', 'local_fredkichat');
+        }
+        $profile = $this->json_request('GET', '/chat/api/application/profile', null, $bearer);
+        $agentid = is_array($profile) ? (string)($profile['id'] ?? '') : '';
+        if (!preg_match('/^[0-9a-f-]{32,36}$/i', $agentid)) {
+            throw new \moodle_exception('connectionfailed', 'local_fredkichat');
+        }
+        $open = $this->json_request('GET', '/chat/api/v3/application/' . rawurlencode($agentid) . '/open', null, $bearer);
+        $chatid = is_string($open) ? $open : (string)($open['chat_id'] ?? '');
+        if ($chatid === '') {
+            throw new \moodle_exception('connectionfailed', 'local_fredkichat');
+        }
+        self::remember_api_version('v3');
+        return ['bearer' => $bearer, 'chatid' => self::V3_PREFIX . $agentid . ':' . $chatid];
+    }
+
+    /**
+     * Open a chat through the FredKI v2 chat API.
+     *
+     * @return array ['bearer' => string, 'chatid' => string]
+     */
+    private function open_session_v2(): array {
         $auth = $this->json_request('POST', '/chat/api/auth/anonymous', ['access_token' => $this->accesstoken], null);
         $bearer = is_string($auth) ? $auth : (string)($auth['token'] ?? '');
         if ($bearer === '') {
@@ -59,7 +113,34 @@ class client {
         if ($chatid === '') {
             throw new \moodle_exception('connectionfailed', 'local_fredkichat');
         }
+        self::remember_api_version('v2');
         return ['bearer' => $bearer, 'chatid' => $chatid];
+    }
+
+    /**
+     * Remember which FredKI chat API the server speaks (v2 or v3).
+     *
+     * @param string $version 'v2' or 'v3'.
+     */
+    private static function remember_api_version(string $version): void {
+        if (get_config('local_fredkichat', 'apiversion') !== $version) {
+            set_config('apiversion', $version, 'local_fredkichat');
+        }
+    }
+
+    /**
+     * Whether a stored chat state must be replaced because the server now speaks the v3 chat API
+     * and the state still belongs to a chat opened through the v2 API.
+     *
+     * @param array|null $state ['bearer' => string, 'chatid' => string]
+     * @return bool
+     */
+    public static function state_outdated(?array $state): bool {
+        if (!is_array($state) || empty($state['chatid'])) {
+            return false;
+        }
+        return strpos((string)$state['chatid'], self::V3_PREFIX) !== 0
+            && get_config('local_fredkichat', 'apiversion') === 'v3';
     }
 
     /**
@@ -67,13 +148,51 @@ class client {
      *
      * Reasoning and other internal fields of the upstream stream are intentionally ignored.
      *
+     * If a chat opened through the v2 API is refused (the FredKI server was upgraded to v3 in the
+     * meantime), a new chat is opened once and the message is sent there; the new state is available
+     * in $replacedstate.
+     *
      * @param string $bearer Anonymous chat bearer token.
-     * @param string $chatid FredKI chat id.
+     * @param string $chatid FredKI chat id as returned by open_session().
      * @param string $message User message.
      * @param callable $onchunk Called with each visible content chunk.
      * @param callable $ondone Called with the record id and usage information at the end.
      */
     public function stream_message(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone): void {
+        $this->replacedstate = null;
+        if (strpos($chatid, self::V3_PREFIX) === 0) {
+            $this->stream_v3($bearer, $chatid, $message, $onchunk, $ondone);
+            return;
+        }
+        try {
+            $this->stream_v2($bearer, $chatid, $message, $onchunk, $ondone, true);
+        } catch (\moodle_exception $e) {
+            if ($e->errorcode !== 'apierror') {
+                throw $e;
+            }
+            // The stored v2 chat no longer works: open a new chat (v3 if available) and send there.
+            $state = $this->open_session();
+            $this->replacedstate = $state;
+            if (strpos($state['chatid'], self::V3_PREFIX) === 0) {
+                $this->stream_v3($state['bearer'], $state['chatid'], $message, $onchunk, $ondone);
+            } else {
+                $this->stream_v2($state['bearer'], $state['chatid'], $message, $onchunk, $ondone, false);
+            }
+        }
+    }
+
+    /**
+     * Send a message through the FredKI v2 chat API.
+     *
+     * @param string $bearer Bearer token.
+     * @param string $chatid Chat id.
+     * @param string $message User message.
+     * @param callable $onchunk Chunk callback.
+     * @param callable $ondone Done callback.
+     * @param bool $quietrefusal Throw 'apierror' before anything was sent to the caller if FredKI refuses the request.
+     */
+    private function stream_v2(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone,
+            bool $quietrefusal): void {
         $payload = json_encode([
             'message' => $message,
             'stream' => true,
@@ -85,12 +204,108 @@ class client {
             'other_list' => [],
             'form_data' => new \stdClass(),
         ]);
-
-        $buffer = '';
         $recordid = '';
         $usage = [];
+        $sent = false;
+        $parser = function (array $event) use (&$recordid, &$usage, &$sent, $onchunk): void {
+            if (($event['operate'] ?? false) !== true) {
+                return;
+            }
+            if (!empty($event['chat_record_id'])) {
+                $recordid = (string)$event['chat_record_id'];
+            }
+            if (!empty($event['usage']) && is_array($event['usage'])) {
+                $usage = $event['usage'];
+            }
+            $content = (string)($event['content'] ?? '');
+            if ($content !== '') {
+                $sent = true;
+                $onchunk($content, $event);
+            }
+        };
+        $result = $this->post_stream('/chat/api/chat_message/' . rawurlencode($chatid), $bearer, $payload, $parser);
+        if ($result === null) {
+            return;
+        }
+        if (!$sent && ($result['refused'] || $result['status'] < 200 || $result['status'] >= 300)) {
+            throw new \moodle_exception('apierror', 'local_fredkichat', '', $result['status']);
+        }
+        $ondone($recordid, $usage);
+    }
+
+    /**
+     * Send a message through the FredKI v3 chat API.
+     *
+     * The v3 stream sends events like {"chat_record_id": "…", "content": [{"type": "TEXT", "content": "…"}]}
+     * and ends with "[DONE]". Only TEXT parts are visible answer text.
+     *
+     * @param string $bearer Bearer token.
+     * @param string $chatid Chat id in the form "v3:<agent id>:<chat id>".
+     * @param string $message User message.
+     * @param callable $onchunk Chunk callback.
+     * @param callable $ondone Done callback.
+     */
+    private function stream_v3(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone): void {
+        $parts = explode(':', substr($chatid, strlen(self::V3_PREFIX)), 2);
+        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+            throw new \moodle_exception('connectionfailed', 'local_fredkichat');
+        }
+        [$agentid, $realchatid] = $parts;
+        $payload = json_encode([
+            'message' => ['type' => 'QUESTION', 'content' => $message],
+            'stream' => true,
+            're_chat' => false,
+            'form_data' => new \stdClass(),
+        ]);
+        $recordid = '';
+        $usage = [];
+        $sent = false;
+        $parser = function (array $event) use (&$recordid, &$usage, &$sent, $onchunk): void {
+            if (!empty($event['chat_record_id'])) {
+                $recordid = (string)$event['chat_record_id'];
+            }
+            if (!empty($event['usage']) && is_array($event['usage'])) {
+                $usage = $event['usage'];
+            }
+            $items = $event['content'] ?? [];
+            if (!is_array($items)) {
+                return;
+            }
+            foreach ($items as $item) {
+                if (!is_array($item) || ($item['type'] ?? '') !== 'TEXT' || !is_string($item['content'] ?? null)) {
+                    continue;
+                }
+                if ($item['content'] !== '') {
+                    $sent = true;
+                    $onchunk($item['content'], $item);
+                }
+            }
+        };
+        $path = '/chat/api/v3/application/' . rawurlencode($agentid) . '/chat/' . rawurlencode($realchatid) . '/chat_message';
+        $result = $this->post_stream($path, $bearer, $payload, $parser);
+        if ($result === null) {
+            return;
+        }
+        if (!$sent && ($result['refused'] || $result['status'] < 200 || $result['status'] >= 300)) {
+            throw new \moodle_exception('apierror', 'local_fredkichat', '', $result['status']);
+        }
+        $ondone($recordid, $usage);
+    }
+
+    /**
+     * POST a message and feed every SSE data event to $parser.
+     *
+     * @param string $path API path.
+     * @param string $bearer Bearer token.
+     * @param string $payload JSON payload.
+     * @param callable $parser Called with each decoded event array.
+     * @return array|null ['status' => int, 'refused' => bool], null if the browser went away.
+     */
+    private function post_stream(string $path, string $bearer, string $payload, callable $parser): ?array {
+        $buffer = '';
         $aborted = false;
-        $writer = function ($ch, $chunk) use (&$buffer, &$recordid, &$usage, &$aborted, $onchunk) {
+        $refused = false;
+        $writer = function ($ch, $chunk) use (&$buffer, &$aborted, &$refused, $parser) {
             if (connection_aborted()) {
                 // Returning 0 aborts the upstream transfer when the browser has gone away.
                 $aborted = true;
@@ -100,6 +315,14 @@ class client {
             while (($pos = strpos($buffer, "\n")) !== false) {
                 $line = rtrim(substr($buffer, 0, $pos), "\r");
                 $buffer = substr($buffer, $pos + 1);
+                if ($line !== '' && $line[0] === '{') {
+                    // A plain JSON answer instead of a stream: FredKI refused the request.
+                    $error = json_decode($line, true);
+                    if (is_array($error) && isset($error['code']) && (int)$error['code'] !== 200) {
+                        $refused = true;
+                    }
+                    continue;
+                }
                 if (strpos($line, 'data:') !== 0) {
                     continue;
                 }
@@ -108,18 +331,8 @@ class client {
                     continue;
                 }
                 $event = json_decode($json, true);
-                if (!is_array($event) || (($event['operate'] ?? false) !== true)) {
-                    continue;
-                }
-                if (!empty($event['chat_record_id'])) {
-                    $recordid = (string)$event['chat_record_id'];
-                }
-                if (!empty($event['usage']) && is_array($event['usage'])) {
-                    $usage = $event['usage'];
-                }
-                $content = (string)($event['content'] ?? '');
-                if ($content !== '') {
-                    $onchunk($content, $event);
+                if (is_array($event)) {
+                    $parser($event);
                 }
             }
             return strlen($chunk);
@@ -132,7 +345,7 @@ class client {
             'Accept: text/event-stream, */*',
             'Authorization: Bearer ' . $bearer,
         ]);
-        $curl->post($this->host . '/chat/api/chat_message/' . rawurlencode($chatid), $payload, [
+        $curl->post($this->host . $path, $payload, [
             'CURLOPT_RETURNTRANSFER' => false,
             'CURLOPT_WRITEFUNCTION' => $writer,
             'CURLOPT_CONNECTTIMEOUT' => 15,
@@ -141,19 +354,21 @@ class client {
             'CURLOPT_TCP_NODELAY' => true,
             'CURLOPT_HTTP_VERSION' => CURL_HTTP_VERSION_1_1,
         ]);
-
         if ($aborted) {
-            return;
+            return null;
+        }
+        // A last line without a trailing newline.
+        if ($buffer !== '' && $buffer[0] === '{') {
+            $error = json_decode($buffer, true);
+            if (is_array($error) && isset($error['code']) && (int)$error['code'] !== 200) {
+                $refused = true;
+            }
         }
         if ($curl->get_errno()) {
             debugging('FredKI stream failed: ' . $curl->error, DEBUG_DEVELOPER);
             throw new \moodle_exception('connectionfailed', 'local_fredkichat');
         }
-        $status = (int)($curl->get_info()['http_code'] ?? 0);
-        if ($status < 200 || $status >= 300) {
-            throw new \moodle_exception('apierror', 'local_fredkichat', '', $status);
-        }
-        $ondone($recordid, $usage);
+        return ['status' => (int)($curl->get_info()['http_code'] ?? 0), 'refused' => $refused];
     }
 
     /**

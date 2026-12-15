@@ -81,7 +81,15 @@ try {
         $saved = $DB->get_record('local_fredkichat_public', ['sessionkey' => $publicsessionkey]);
         if ($saved) {
             $state = ['bearer' => $saved->bearer, 'chatid' => $saved->chatid];
-        } else {
+        }
+        if ($saved && client::state_outdated($state)) {
+            // The FredKI server was upgraded: continue in a new chat of the new chat API.
+            $state = $client->open_session();
+            $saved->bearer = $state['bearer'];
+            $saved->chatid = $state['chatid'];
+            $saved->timemodified = time();
+            $DB->update_record('local_fredkichat_public', $saved);
+        } else if (!$saved) {
             $state = $client->open_session();
             $record = (object)[
                 'sessionkey' => $publicsessionkey,
@@ -106,7 +114,7 @@ try {
             $sessionstate = [];
         }
         $state = $sessionstate[$botid][$threadid] ?? null;
-        if (!is_array($state) || empty($state['bearer']) || empty($state['chatid'])) {
+        if (!is_array($state) || empty($state['bearer']) || empty($state['chatid']) || client::state_outdated($state)) {
             $state = $client->open_session();
             $sessionstate[$botid][$threadid] = $state;
             $SESSION->local_fredkichat = $sessionstate;
@@ -162,7 +170,18 @@ try {
         }
     );
     if ($ispublic) {
-        $DB->set_field('local_fredkichat_public', 'timemodified', time(), ['sessionkey' => $publicsessionkey]);
+        $update = ['timemodified' => time()];
+        if ($client->replacedstate) {
+            // The stored chat no longer worked and was replaced during this message.
+            $update += ['bearer' => $client->replacedstate['bearer'], 'chatid' => $client->replacedstate['chatid']];
+        }
+        $saved = $DB->get_record('local_fredkichat_public', ['sessionkey' => $publicsessionkey]);
+        if ($saved) {
+            foreach ($update as $field => $value) {
+                $saved->$field = $value;
+            }
+            $DB->update_record('local_fredkichat_public', $saved);
+        }
     }
 } catch (Throwable $e) {
     $errormessage = $e instanceof moodle_exception ? $e->getMessage() : get_string('error', 'local_fredkichat');

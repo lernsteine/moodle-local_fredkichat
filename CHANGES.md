@@ -1,5 +1,12 @@
 # Changes
 
+## 1.2.14 (2026-12-15)
+
+- Works with the new FredKI® version (based on MaxKB v3): chats are opened per agent through the new chat API (`/chat/api/v3/application/<agent>/open`), messages are sent in the new format and the new answer stream is read. The old way is refused there ("No permission to access").
+- Older FredKI® servers (MaxKB v2) keep working: the plugin tries the new chat API first and falls back to the old one.
+- After the FredKI® server has been upgraded, running conversations continue automatically in a new chat instead of showing an error.
+- The chat used by FredKI® Flex Agent, FredKI® Commander and the FredKI® course format benefits from this as well, without changes to those plugins.
+
 ## 1.2.13 (2026-12-14)
 
 - The floating chat button no longer covers Moodle's own help button (?) in the bottom corner: inside Moodle it moves up above it automatically.
