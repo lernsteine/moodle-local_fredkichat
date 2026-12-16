@@ -76,7 +76,7 @@
         <FIELD NAME="blockid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Block instance the chat was opened from, 0 if none"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Course of the block, 0 if none"/>
         <FIELD NAME="chatid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Chat id in FredKI"/>
-        <FIELD NAME="recordid" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="" SEQUENCE="false" COMMENT="Message record id in FredKI"/>
+        <FIELD NAME="recordid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Message record id in FredKI"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
