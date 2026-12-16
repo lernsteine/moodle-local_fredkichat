@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2.15 (2026-12-16)
+
+- The plugin overview (Site administration → Plugins → Plugins overview) now shows a "Settings" link for FredKI® Chat.
+- The list of chatbot designs has a button "FredKI® connection settings" for site administrators.
+
 ## 1.2.14 (2026-12-15)
 
 - Works with the new FredKI® version (based on MaxKB v3): chats are opened per agent through the new chat API (`/chat/api/v3/application/<agent>/open`), messages are sent in the new format and the new answer stream is read. The old way is refused there ("No permission to access").

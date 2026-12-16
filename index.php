@@ -43,7 +43,11 @@ echo html_writer::div(
         new moodle_url('/local/fredkichat/edit.php'),
         get_string('newbot', 'local_fredkichat'),
         ['class' => 'btn btn-primary']
-    ),
+    ) . (has_capability('moodle/site:config', context_system::instance()) ? ' ' . html_writer::link(
+        new moodle_url('/admin/settings.php', ['section' => 'local_fredkichat']),
+        get_string('connectionsettings', 'local_fredkichat'),
+        ['class' => 'btn btn-secondary']
+    ) : ''),
     'mb-3'
 );
 

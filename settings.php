@@ -25,7 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    $page = new admin_settingpage('local_fredkichat_settings', get_string('pluginname', 'local_fredkichat'));
+    // The section name equals the component, so Moodle shows a "Settings" link in the plugin overview.
+    $page = new admin_settingpage('local_fredkichat', get_string('pluginname', 'local_fredkichat'));
 
     if ($ADMIN->fulltree) {
         $page->add(new admin_setting_heading(
