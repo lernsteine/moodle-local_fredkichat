@@ -1,5 +1,11 @@
 # Changes
 
+## 1.2.16 (2026-12-16)
+
+- New for other FredKI® plugins: `bot_helper::ensure_bot_for_agent()` returns the chatbot design of a FredKI® agent
+  and creates a standard design if there is none yet (default colours, no logo, no site-wide access, no public
+  embedding). FredKI® Flex Agent uses it so that every chat runs through Moodle.
+
 ## 1.2.15 (2026-12-16)
 
 - The list of chatbot designs has a button "FredKI® connection settings" for site administrators.

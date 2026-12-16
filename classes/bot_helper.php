@@ -225,6 +225,60 @@ class bot_helper {
     }
 
     /**
+     * The chatbot design of a FredKI agent; a standard design is created if the agent has none yet.
+     *
+     * Public API for other FredKI plugins (e.g. FredKI Flex Agent): with a design, the chat runs through Moodle,
+     * so FredKI only sees the Moodle server and never the IP address of a user. The standard design uses the
+     * default colours, no logo, no site-wide access and no public embedding; administrators can change it later.
+     *
+     * @param string $agentid FredKI agent id.
+     * @param string $name Name of the agent.
+     * @return int Chatbot id.
+     */
+    public static function ensure_bot_for_agent(string $agentid, string $name): int {
+        global $DB, $USER;
+        $agentid = trim($agentid);
+        if ($agentid === '') {
+            throw new \moodle_exception('invalidagent', 'local_fredkichat');
+        }
+        $existing = $DB->get_records('local_fredkichat_bots', ['agentid' => $agentid], 'id ASC', 'id', 0, 1);
+        if ($existing) {
+            return (int)reset($existing)->id;
+        }
+        $client = admin_client::from_config();
+        $access = $client->get_access_token($agentid);
+        if ($access['token'] === '' || !$access['active']) {
+            throw new \moodle_exception('agenttokenmissing', 'local_fredkichat');
+        }
+        try {
+            $welcome = $client->get_agent_welcome($agentid);
+        } catch (\moodle_exception $e) {
+            $welcome = '';
+        }
+        $name = trim($name);
+        $record = (object)array_merge(self::COLOURS, [
+            'agentid' => $agentid,
+            'owneruserid' => (int)($USER->id ?? 0),
+            'name' => \core_text::substr($name !== '' ? $name : 'FredKI Chat', 0, 255),
+            'agentwelcome' => $welcome,
+            'token' => $access['token'],
+            'siteaccess' => 0,
+            'logoframe' => 1,
+            'logoshape' => 'rounded',
+            'launchershape' => 'round',
+            'launcherwidth' => 68,
+            'launcherheight' => 68,
+            'launcherside' => 'right',
+            'launcherbottom' => 24,
+            'footertext' => get_string('footertext_default', 'local_fredkichat'),
+            'externalenabled' => 0,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+        return (int)$DB->insert_record('local_fredkichat_bots', $record);
+    }
+
+    /**
      * Generate a new unique public embed key.
      *
      * @return string
