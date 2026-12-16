@@ -51,6 +51,37 @@ If FredKI runs in a private network, its host may have to be removed from the "c
 - FredKI credentials are only used on the Moodle server.
 - Chat messages are sent to FredKI to be answered. They are not stored in Moodle and no Moodle user identity is sent.
 - Moodle stores which user created a chatbot design (Privacy API implemented).
+- Only if the abuse log is switched on: who used which chatbot when, without the message text (see below).
+
+## Abuse log (optional, off by default)
+
+Under *Site administration → Plugins → Local plugins → FredKI® Chat → Abuse log* a site can switch on a log of who
+used which chatbot when: Moodle user, chatbot, course, FredKI® chat id, FredKI® message id and time. The message
+text is not stored in Moodle; it stays in the FredKI® chat log. A problematic question found in FredKI® can so be
+traced back to a person on the page *Abuse log* (capability `local/fredkichat:viewlog`, no role has it by default).
+Every lookup is kept in the Moodle log. Entries are deleted after the retention period (default 180 days), and all of
+them when the log is switched off. Website visitors (public embedding) are not logged.
+
+Before switching it on, the site (the controller) should mention it in its privacy notice, weigh the legitimate
+interest (Art. 6 (1) (f) GDPR) and, for employees, check whether the works council has to agree (in Germany § 87
+(1) no. 6 BetrVG). This is no legal advice.
+
+Text block for the privacy notice (German):
+
+> Wenn Sie den KI-Chat FredKI® nutzen, speichern wir zur Aufklärung von Missbrauch, wer wann welchen Chatbot genutzt
+> hat (Nutzerkonto, Chatbot, Kurs, Zeitpunkt und die Kennung des Gesprächs in FredKI®). Die Inhalte Ihrer Nachrichten
+> speichert Moodle nicht; sie werden vom Chat-Dienst FredKI® (Auftragsverarbeiter: LERNSTEINE®, Server in Deutschland)
+> für [180] Tage gespeichert. Rechtsgrundlage ist unser berechtigtes Interesse an einem missbrauchsfreien Betrieb
+> (Art. 6 Abs. 1 lit. f DSGVO). Die Einträge werden nach [180] Tagen gelöscht und nur bei konkretem Verdacht von
+> [Funktion/Person] eingesehen.
+
+Text block for the privacy notice (English):
+
+> When you use the AI chat FredKI®, we keep a record of who used which chatbot when (user account, chatbot, course,
+> time and the id of the conversation in FredKI®) to be able to clear up misuse. Moodle does not store the content
+> of your messages; the chat service FredKI® (processor: LERNSTEINE®, servers in Germany) keeps it for [180] days.
+> The legal basis is our legitimate interest in operation free of misuse (Art. 6 (1) (f) GDPR). The entries are
+> deleted after [180] days and only looked at by [role/person] in case of a concrete suspicion.
 
 ## License
 

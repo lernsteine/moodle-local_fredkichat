@@ -93,7 +93,7 @@ if ($bots) {
         $logohtml = $logourl
             ? html_writer::empty_tag('img', ['src' => $logourl->out(false), 'alt' => '', 'class' => 'fredkichat-admin-logo',
                 'width' => 48, 'height' => 48])
-            : html_writer::span('F', 'fredkichat-admin-logo fredkichat-admin-logo-fallback');
+            : html_writer::span(bot_helper::chat_icon(22), 'fredkichat-admin-logo fredkichat-admin-logo-fallback');
         $table->data[] = [
             $logohtml,
             format_string($bot->name),

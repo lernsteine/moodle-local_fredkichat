@@ -157,11 +157,29 @@ class client {
      * @param string $message User message.
      * @param callable $onchunk Called with each visible content chunk.
      * @param callable $ondone Called with the record id and usage information at the end.
+     * @param array $files Attached files: [['path' => …, 'name' => …, 'mimetype' => …]] (FredKI v3 only).
      */
-    public function stream_message(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone): void {
+    public function stream_message(
+        string $bearer,
+        string $chatid,
+        string $message,
+        callable $onchunk,
+        callable $ondone,
+        array $files = []
+    ): void {
         $this->replacedstate = null;
         if (strpos($chatid, self::V3_PREFIX) === 0) {
-            $this->stream_v3($bearer, $chatid, $message, $onchunk, $ondone);
+            $this->stream_v3($bearer, $chatid, $message, $onchunk, $ondone, $files);
+            return;
+        }
+        if ($files) {
+            // Attachments need the v3 chat API: continue in a new chat if possible.
+            $state = $this->open_session();
+            if (strpos($state['chatid'], self::V3_PREFIX) !== 0) {
+                throw new \moodle_exception('attachunsupported', 'local_fredkichat');
+            }
+            $this->replacedstate = $state;
+            $this->stream_v3($state['bearer'], $state['chatid'], $message, $onchunk, $ondone, $files);
             return;
         }
         try {
@@ -248,15 +266,28 @@ class client {
      * @param string $message User message.
      * @param callable $onchunk Chunk callback.
      * @param callable $ondone Done callback.
+     * @param array $files Attached files.
      */
-    private function stream_v3(string $bearer, string $chatid, string $message, callable $onchunk, callable $ondone): void {
+    private function stream_v3(
+        string $bearer,
+        string $chatid,
+        string $message,
+        callable $onchunk,
+        callable $ondone,
+        array $files = []
+    ): void {
         $parts = explode(':', substr($chatid, strlen(self::V3_PREFIX)), 2);
         if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
             throw new \moodle_exception('connectionfailed', 'local_fredkichat');
         }
         [$agentid, $realchatid] = $parts;
+        $question = ['type' => 'QUESTION', 'content' => $message];
+        foreach ($files as $file) {
+            $list = bot_helper::is_image_name((string)$file['name']) ? 'image_list' : 'document_list';
+            $question[$list][] = $this->upload_file_v3($bearer, $realchatid, $file);
+        }
         $payload = json_encode([
-            'message' => ['type' => 'QUESTION', 'content' => $message],
+            'message' => $question,
             'stream' => true,
             're_chat' => false,
             'form_data' => new \stdClass(),
@@ -294,6 +325,59 @@ class client {
             throw new \moodle_exception('apierror', 'local_fredkichat', '', $result['status']);
         }
         $ondone($recordid, $usage);
+    }
+
+    /**
+     * Set the summary of a chat as shown in the chat log of FredKI (FredKI v3 only).
+     *
+     * @param string $bearer Bearer token of the chat.
+     * @param string $chatid Chat id as stored ("v3:agent:chat").
+     * @param string $abstract New summary.
+     */
+    public function set_abstract(string $bearer, string $chatid, string $abstract): void {
+        if (strpos($chatid, self::V3_PREFIX) !== 0) {
+            return;
+        }
+        $parts = explode(':', substr($chatid, strlen(self::V3_PREFIX)), 2);
+        if (count($parts) !== 2) {
+            return;
+        }
+        $this->json_request(
+            'PUT',
+            '/chat/api/v3/application/' . rawurlencode($parts[0]) . '/chat/' . rawurlencode($parts[1]),
+            ['abstract' => \core_text::substr($abstract, 0, 1000)],
+            $bearer
+        );
+    }
+
+    /**
+     * Upload one attached file into the FredKI chat (kept by FredKI as a chat file).
+     *
+     * @param string $bearer Bearer token of the chat.
+     * @param string $realchatid FredKI chat id.
+     * @param array $file ['path' => …, 'name' => …, 'mimetype' => …]
+     * @return array ['url' => …, 'file_id' => …, 'name' => …] as FredKI expects it in the message.
+     */
+    private function upload_file_v3(string $bearer, string $realchatid, array $file): array {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+        $curl = new \curl();
+        $curl->setHeader(['Accept: application/json', 'Accept-Language: en-US', 'Authorization: Bearer ' . $bearer]);
+        $raw = $curl->post($this->host . '/chat/api/oss/file', [
+            'file' => new \CURLFile((string)$file['path'], (string)($file['mimetype'] ?? ''), (string)$file['name']),
+            'source_id' => $realchatid,
+            'source_type' => 'CHAT',
+        ], ['CURLOPT_TIMEOUT' => 120, 'CURLOPT_CONNECTTIMEOUT' => 10]);
+        $status = (int)($curl->get_info()['http_code'] ?? 0);
+        $data = json_decode((string)$raw, true);
+        $url = is_array($data) ? ($data['data'] ?? null) : null;
+        $refused = isset($data['code']) && (int)$data['code'] !== 200;
+        if ($curl->get_errno() || $status < 200 || $status >= 300 || !is_string($url) || $url === '' || $refused) {
+            debugging('FredKI upload failed: HTTP ' . $status . ' ' . substr((string)$raw, 0, 300), DEBUG_DEVELOPER);
+            throw new \moodle_exception('attachfailed', 'local_fredkichat', '', s((string)$file['name']));
+        }
+        $fileid = basename((string)strtok($url, '?#'));
+        return ['url' => $url, 'file_id' => $fileid, 'name' => (string)$file['name']];
     }
 
     /**
@@ -394,6 +478,9 @@ class client {
         $options = ['CURLOPT_TIMEOUT' => 30, 'CURLOPT_CONNECTTIMEOUT' => 10];
         if ($method === 'GET') {
             $raw = $curl->get($this->host . $path, [], $options);
+        } else if ($method === 'PUT') {
+            // Moodle's curl::put() only uploads files; send the JSON body as a PUT request instead.
+            $raw = $curl->post($this->host . $path, json_encode($payload ?? []), $options + ['CURLOPT_CUSTOMREQUEST' => 'PUT']);
         } else {
             $raw = $curl->post($this->host . $path, json_encode($payload ?? []), $options);
         }

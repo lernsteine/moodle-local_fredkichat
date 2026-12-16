@@ -1,5 +1,44 @@
 # Changes
 
+## 1.2.21 (2026-12-16)
+
+- With the log switched on, the summary of each chat in the FredKI® chat log starts with a short reference like
+  `[M-445faf904a86]` (the chat log of FredKI® shows no ids); the abuse log page finds the person by it.
+
+## 1.2.20 (2026-12-16)
+
+- Optional abuse log (off by default): for every chat message Moodle notes who sent it, to which chatbot, from which
+  course and when, with the chat id and message id in FredKI®, but not the message text. The new page "Abuse log"
+  finds the person by FredKI® chat id or message id, or by chatbot and day. Only users with the new capability
+  `local/fredkichat:viewlog` can open it (no role has it by default), and every lookup is kept in the Moodle log.
+  Entries are deleted after the retention period (default 180 days) and all of them when the log is switched off.
+  Privacy API: export and deletion. README: notes and text blocks for the privacy notice.
+
+## 1.2.19 (2026-12-16)
+
+- In the sent message, attachments are shown in their own row below the text: images with a small preview,
+  other files by name (no English "Attached:" text in the message any more).
+
+## 1.2.18 (2026-12-16)
+
+- Plain line icons instead of the "F" (chat button and chat header without a logo, list of designs) and instead of
+  the paper clip emoji.
+- Attached images show a small preview; a clear hint when images are not allowed for the agent in FredKI®.
+
+## 1.2.17 (2026-12-16)
+
+- Images and documents can be attached in the chat: with the paper clip, by pasting a screenshot with Ctrl+V or by
+  dragging files into the chat. The paper clip appears only if file upload is allowed for the agent in FredKI®
+  (start node of the workflow); allowed types (images, documents), number of files and size come from there.
+- The files go through Moodle to FredKI® (FredKI® 3 chat API), so FredKI® still never receives the IP address of a
+  user. FredKI® keeps them with the chat. Privacy metadata updated.
+
+## 1.2.16 (2026-12-16)
+
+- New for other FredKI® plugins: `bot_helper::ensure_bot_for_agent()` returns the chatbot design of a FredKI® agent
+  and creates a standard design if there is none yet (default colours, no logo, no site-wide access, no public
+  embedding). FredKI® Flex Agent uses it so that every chat runs through Moodle.
+
 ## 1.2.15 (2026-12-16)
 
 - The list of chatbot designs has a button "FredKI® connection settings" for site administrators.

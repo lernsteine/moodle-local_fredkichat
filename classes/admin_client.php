@@ -177,6 +177,59 @@ class admin_client {
     }
 
     /**
+     * Read whether users may attach files in the chat of an agent, and which ones.
+     *
+     * @param string $agentid FredKI agent id.
+     * @return array See find_upload_setting().
+     */
+    public function get_upload_setting(string $agentid): array {
+        $data = $this->request('GET', '/admin/api/workspace/' . rawurlencode($this->workspace) . '/application/' .
+            rawurlencode($agentid));
+        return self::find_upload_setting($data);
+    }
+
+    /**
+     * Find the file upload setting of an agent (start node of a workflow, or the agent itself).
+     *
+     * Only images and documents can be attached in FredKI Chat.
+     *
+     * @param array $data Agent detail data.
+     * @return array ['enabled' => bool, 'image' => bool, 'document' => bool, 'maxfiles' => int, 'maxmb' => int]
+     */
+    public static function find_upload_setting(array $data): array {
+        $enabled = null;
+        $setting = [];
+        foreach (($data['work_flow']['nodes'] ?? []) as $node) {
+            if (!is_array($node) || ($node['type'] ?? '') !== 'base-node') {
+                continue;
+            }
+            $nodedata = is_array($node['properties']['node_data'] ?? null) ? $node['properties']['node_data'] : [];
+            if (array_key_exists('file_upload_enable', $nodedata)) {
+                $enabled = !empty($nodedata['file_upload_enable']);
+            }
+            if (is_array($nodedata['file_upload_setting'] ?? null)) {
+                $setting = $nodedata['file_upload_setting'];
+            }
+        }
+        if ($enabled === null) {
+            $enabled = !empty($data['file_upload_enable']);
+        }
+        if (!$setting && is_array($data['file_upload_setting'] ?? null)) {
+            $setting = $data['file_upload_setting'];
+        }
+        $image = !empty($setting['image']);
+        $document = !empty($setting['document']);
+        $local = !array_key_exists('local_upload', $setting) || !empty($setting['local_upload']);
+        return [
+            'enabled' => $enabled && $local && ($image || $document),
+            'image' => $image,
+            'document' => $document,
+            'maxfiles' => max(1, min(10, (int)($setting['maxFiles'] ?? 3))),
+            'maxmb' => max(1, min(100, (int)($setting['fileLimit'] ?? 50))),
+        ];
+    }
+
+    /**
      * Find the prologue in simple and workflow agents.
      *
      * @param array $data Agent detail data.
