@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2.19 (2026-12-16)
+
+- In the sent message, attachments are shown in their own row below the text: images with a small preview,
+  other files by name (no English "Attached:" text in the message any more).
+
 ## 1.2.18 (2026-12-16)
 
 - Plain line icons instead of the "F" (chat button and chat header without a logo, list of designs) and instead of

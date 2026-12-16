@@ -196,13 +196,38 @@ const renderMarkdown = (text) => {
     return html.join('');
 };
 
-const appendMessage = (container, type, content) => {
+const appendMessage = (container, type, content, files = []) => {
     const el = document.createElement('div');
     el.className = `fredkichat-message fredkichat-message-${type}`;
     if (type === 'bot') {
         el.innerHTML = renderMarkdown(content);
     } else {
-        el.textContent = content;
+        if (content) {
+            const text = document.createElement('div');
+            text.className = 'fredkichat-message-text';
+            text.textContent = content;
+            el.appendChild(text);
+        }
+        if (files.length) {
+            // Attachments in their own row: a small preview for images (as long as the file is at hand), else the name.
+            const row = document.createElement('div');
+            row.className = 'fredkichat-message-files';
+            files.forEach((file) => {
+                const item = document.createElement('span');
+                item.className = 'fredkichat-message-file';
+                if (file.url) {
+                    const img = document.createElement('img');
+                    img.src = file.url;
+                    img.alt = file.name;
+                    item.appendChild(img);
+                }
+                const name = document.createElement('span');
+                name.textContent = file.name;
+                item.appendChild(name);
+                row.appendChild(item);
+            });
+            el.appendChild(row);
+        }
     }
     container.appendChild(el);
     container.scrollTop = container.scrollHeight;
@@ -278,7 +303,8 @@ export const init = (config) => {
         if (!thread) {
             return;
         }
-        thread.messages.forEach((item) => appendMessage(messages, item.type, item.content));
+        thread.messages.forEach((item) => appendMessage(messages, item.type, item.content,
+            (item.files || []).map((name) => ({name}))));
         scrollToLatest();
     };
 
@@ -467,12 +493,14 @@ export const init = (config) => {
         if ((!message && !files.length) || !thread || send.disabled) {
             return;
         }
-        const names = files.length ? (str.attached || '').replace('{names}', files.map((file) => file.name).join(', ')) : '';
-        const shown = [message, names].filter((part) => part !== '').join('\n');
+        const shownfiles = files.map((file) => ({
+            name: file.name,
+            url: (file.type || '').startsWith('image/') ? URL.createObjectURL(file) : '',
+        }));
 
-        appendMessage(messages, 'user', shown);
+        appendMessage(messages, 'user', message, shownfiles);
         scrollToLatest();
-        thread.messages.push({type: 'user', content: shown});
+        thread.messages.push({type: 'user', content: message, files: files.map((file) => file.name)});
         updateThreadTitle(thread, message || files[0].name);
         saveThreads();
         renderHistory();
