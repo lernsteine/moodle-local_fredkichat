@@ -139,7 +139,9 @@ $script = <<<'JS'
         }
         #${cfg.id} .fredkichat-launcher-fallback {
             color: #fff;
-            font: 700 28px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         #${cfg.id} .fredkichat-launcher-panel {
             position: fixed;
@@ -261,7 +263,10 @@ $script = <<<'JS'
     } else {
         const fallback = document.createElement('span');
         fallback.className = 'fredkichat-launcher-fallback';
-        fallback.textContent = 'F';
+        fallback.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false" fill=' +
+            '"none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="ro' +
+            'und"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1' +
+            '-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg>';
         button.appendChild(fallback);
     }
 

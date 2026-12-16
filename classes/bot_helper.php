@@ -297,6 +297,19 @@ class bot_helper {
     }
 
     /**
+     * A plain chat icon (speech bubble) for chatbots without a logo.
+     *
+     * @param int $size Width and height in pixels.
+     * @return string SVG markup.
+     */
+    public static function chat_icon(int $size): string {
+        return '<svg viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" aria-hidden="true" focusable="false" ' .
+            'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' .
+            '<path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>' .
+            '<path d="M7.5 9h9M7.5 12.5h6"/></svg>';
+    }
+
+    /**
      * Return all chatbots indexed by FredKI agent id. Public API for other FredKI plugins.
      *
      * @return \stdClass[]

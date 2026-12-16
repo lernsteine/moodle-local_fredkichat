@@ -1,5 +1,11 @@
 # Changes
 
+## 1.2.18 (2026-12-16)
+
+- Plain line icons instead of the "F" (chat button and chat header without a logo, list of designs) and instead of
+  the paper clip emoji.
+- Attached images show a small preview; a clear hint when images are not allowed for the agent in FredKI®.
+
 ## 1.2.17 (2026-12-16)
 
 - Images and documents can be attached in the chat: with the paper clip, by pasting a screenshot with Ctrl+V or by

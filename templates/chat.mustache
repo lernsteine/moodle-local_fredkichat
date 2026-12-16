@@ -67,7 +67,7 @@
         <button class="fredkichat-history-toggle" type="button" data-action="toggle-history" aria-label="{{#str}}togglehistory, local_fredkichat{{/str}}">☰</button>
         <div class="fredkichat-brand">
             {{#haslogo}}<img class="fredkichat-logo{{#logoplain}} fredkichat-logo-plain{{/logoplain}}{{#logoround}} fredkichat-logo-round{{/logoround}}" src="{{logo}}" alt="">{{/haslogo}}
-            {{^haslogo}}<div class="fredkichat-logo fredkichat-logo-fallback">F</div>{{/haslogo}}
+            {{^haslogo}}<div class="fredkichat-logo fredkichat-logo-fallback"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg></div>{{/haslogo}}
             <div>
                 <div class="fredkichat-title">{{name}}</div>
                 <div class="fredkichat-status"><span></span> {{#str}}statusline, local_fredkichat{{/str}}</div>
@@ -108,7 +108,7 @@
             <div class="fredkichat-attachments" data-region="attachments" hidden></div>
             <div class="fredkichat-composer">
                 {{#canattach}}
-                <button type="button" class="fredkichat-attach" data-action="attach" aria-label="{{#str}}attach, local_fredkichat{{/str}}" title="{{#str}}attach, local_fredkichat{{/str}}">📎</button>
+                <button type="button" class="fredkichat-attach" data-action="attach" aria-label="{{#str}}attach, local_fredkichat{{/str}}" title="{{#str}}attach, local_fredkichat{{/str}}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
                 <input type="file" data-region="file" accept="{{attachaccept}}" multiple hidden>
                 {{/canattach}}
                 <textarea data-region="input" rows="2" aria-label="{{#str}}chatplaceholder, local_fredkichat{{/str}}" placeholder="{{#str}}chatplaceholder, local_fredkichat{{/str}}"></textarea>

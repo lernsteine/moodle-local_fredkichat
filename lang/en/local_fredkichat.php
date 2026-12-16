@@ -38,6 +38,7 @@ $string['alloweddomains_help'] = 'Optional: one domain per line, e.g. www.exampl
 $string['apierror'] = 'FredKI returned an error (HTTP {$a}).';
 $string['attach'] = 'Attach image or document (or paste a screenshot with Ctrl+V)';
 $string['attachfailed'] = 'The file {$a} could not be sent to FredKI.';
+$string['attachimageoff'] = 'Images are not allowed for this agent. Allow "Image" in the file upload settings of the agent in FredKI (and use a model that understands images).';
 $string['attachnotallowed'] = 'Files cannot be attached in this chat. Allow file upload for the agent in FredKI.';
 $string['attachonly'] = 'Attached: {$a}';
 $string['attachremove'] = 'Remove';

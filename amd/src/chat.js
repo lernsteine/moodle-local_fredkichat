@@ -380,6 +380,9 @@ export const init = (config) => {
             return;
         }
         attachmentList.hidden = false;
+        if (Array.from(attachmentList.querySelectorAll('.fredkichat-attachment-notice')).some((n) => n.textContent === text)) {
+            return;
+        }
         const notice = document.createElement('div');
         notice.className = 'fredkichat-attachment-notice';
         notice.textContent = text;
@@ -398,8 +401,15 @@ export const init = (config) => {
         attachments.forEach((file, index) => {
             const chip = document.createElement('span');
             chip.className = 'fredkichat-attachment';
+            if (file.type && file.type.startsWith('image/')) {
+                const preview = document.createElement('img');
+                preview.className = 'fredkichat-attachment-preview';
+                preview.alt = '';
+                preview.src = URL.createObjectURL(file);
+                chip.appendChild(preview);
+            }
             const name = document.createElement('span');
-            name.textContent = '📎 ' + file.name;
+            name.textContent = file.name;
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.textContent = '×';
@@ -430,7 +440,9 @@ export const init = (config) => {
             }
             const extension = name.split('.').pop().toLowerCase();
             if (!upload.extensions.includes(extension)) {
-                showAttachmentNotice((str.attachtype || '').replace('{name}', name));
+                const isimage = (file.type || '').startsWith('image/');
+                showAttachmentNotice(isimage && !upload.image ? (str.attachimageoff || '')
+                    : (str.attachtype || '').replace('{name}', name));
                 return;
             }
             if (file.size > upload.maxmb * 1024 * 1024) {
@@ -455,7 +467,7 @@ export const init = (config) => {
         if ((!message && !files.length) || !thread || send.disabled) {
             return;
         }
-        const names = files.map((file) => '📎 ' + file.name).join('\n');
+        const names = files.length ? (str.attached || '').replace('{names}', files.map((file) => file.name).join(', ')) : '';
         const shown = [message, names].filter((part) => part !== '').join('\n');
 
         appendMessage(messages, 'user', shown);

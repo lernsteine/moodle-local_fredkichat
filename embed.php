@@ -67,6 +67,8 @@ $PAGE->requires->js_call_amd('local_fredkichat/chat', 'init', [[
     'storagekey' => 'local_fredkichat_threads_' . $botid,
     'upload' => $uploadsetting,
     'strings' => [
+        'attached' => get_string('attachonly', 'local_fredkichat', '{names}'),
+        'attachimageoff' => get_string('attachimageoff', 'local_fredkichat'),
         'attachremove' => get_string('attachremove', 'local_fredkichat'),
         'attachtoolarge' => get_string('attachtoolarge', 'local_fredkichat', (object)['name' => '{name}',
             'max' => $uploadsetting['maxmb']]),

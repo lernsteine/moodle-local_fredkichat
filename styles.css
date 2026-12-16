@@ -98,8 +98,6 @@ body#page-local-fredkichat-embed #page [role="main"] {
     justify-content: center;
     background: #fff;
     color: var(--fredki-header);
-    font-weight: 700;
-    font-size: 23px;
 }
 
 @media (max-width: 600px) {
@@ -515,9 +513,11 @@ body#page-local-fredkichat-embed #page [role="main"] {
 .fredkichat-composer .fredkichat-attach {
     width: 40px;
     height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: transparent;
-    color: var(--fredki-text);
-    font-size: 20px;
+    color: var(--fredki-footer);
     border: 1px solid var(--fredki-border);
 }
 
@@ -546,6 +546,14 @@ body#page-local-fredkichat-embed #page [role="main"] {
     background: var(--fredki-hover);
     font-size: 13px;
     overflow-wrap: anywhere;
+}
+
+.fredkichat-attachment-preview {
+    width: 28px;
+    height: 28px;
+    margin-left: -6px;
+    border-radius: 6px;
+    object-fit: cover;
 }
 
 .fredkichat-attachment button {
@@ -742,8 +750,6 @@ body#page-local-fredkichat-embed #page [role="main"] {
 .fredkichat-admin-logo-fallback {
     background: #eef3f8;
     color: #176faf;
-    font-weight: 700;
-    font-size: 20px;
 }
 
 /* Streaming controls. */
