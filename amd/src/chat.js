@@ -375,8 +375,6 @@ export const init = (config) => {
         }
     };
 
-    // Sending, streaming and stopping share one request state, so they stay in one function.
-    // eslint-disable-next-line complexity
     const showAttachmentNotice = (text) => {
         if (!attachmentList) {
             return;
@@ -448,6 +446,8 @@ export const init = (config) => {
         renderAttachments();
     };
 
+    // Sending, streaming and stopping share one request state, so they stay in one function.
+    // eslint-disable-next-line complexity
     const submit = async() => {
         const message = input.value.trim();
         const thread = activeThread();
