@@ -57,6 +57,16 @@ final class log_test extends \advanced_testcase {
         $this->assertSame(0, $DB->count_records('local_fredkichat_log'));
 
         set_config('logenabled', 1, 'local_fredkichat');
+        $this->assertSame('M-445faf904a86', bot_helper::log_message(
+            $bot,
+            0,
+            'v3:agent-1:01a2800e-1a93-7135-972d-445faf904a86',
+            'record-1'
+        ));
+        $this->assertSame('', bot_helper::log_message($bot, 0, 'v3:agent-1:01a2800e-1a93-7135-972d-445faf904a86', 'record-2'));
+        $this->assertSame(['', '445faf904a86'], bot_helper::parse_log_search('[M-445faf904a86]'));
+        $this->assertSame(['record-1', ''], bot_helper::parse_log_search(' record-1 '));
+        $DB->delete_records('local_fredkichat_log');
         bot_helper::log_message($bot, 0, 'v3:agent-1:chat-1', 'record-1');
         $entry = $DB->get_record('local_fredkichat_log', []);
         $this->assertSame((int)$user->id, (int)$entry->userid);

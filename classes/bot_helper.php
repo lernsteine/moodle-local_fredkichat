@@ -303,13 +303,16 @@ class bot_helper {
      * @param int $blockid Block instance the chat was opened from, 0 if none.
      * @param string $chatid Chat id as stored by the client ("v3:agent:chat" or the FredKI chat id).
      * @param string $recordid Message record id in FredKI.
+     * @return string The reference shown in FredKI if this was the first message of the chat, else ''.
      */
-    public static function log_message(\stdClass $bot, int $blockid, string $chatid, string $recordid): void {
+    public static function log_message(\stdClass $bot, int $blockid, string $chatid, string $recordid): string {
         global $DB, $USER;
         if (!get_config('local_fredkichat', 'logenabled') || empty($USER->id) || isguestuser()) {
-            return;
+            return '';
         }
         $parts = explode(':', $chatid);
+        $fredkichatid = \core_text::substr((string)end($parts), 0, 64);
+        $first = !$DB->record_exists('local_fredkichat_log', ['chatid' => $fredkichatid]);
         $courseid = 0;
         if ($blockid) {
             $parent = $DB->get_field('block_instances', 'parentcontextid', ['id' => $blockid]);
@@ -323,14 +326,41 @@ class bot_helper {
                 'botid' => (int)$bot->id,
                 'blockid' => $blockid,
                 'courseid' => $courseid,
-                'chatid' => \core_text::substr((string)end($parts), 0, 64),
+                'chatid' => $fredkichatid,
                 'recordid' => \core_text::substr($recordid, 0, 64),
                 'timecreated' => time(),
             ]);
         } catch (\dml_exception $e) {
             // The chat must not fail because of the log.
             debugging('FredKI Chat: abuse log entry failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return '';
         }
+        return $first ? self::log_reference($fredkichatid) : '';
+    }
+
+    /**
+     * Short reference of a chat, shown in the chat log of FredKI and accepted on the abuse log page.
+     *
+     * @param string $fredkichatid Chat id in FredKI.
+     * @return string E.g. "M-445faf904a86".
+     */
+    public static function log_reference(string $fredkichatid): string {
+        $hex = preg_replace('/[^0-9a-f]/', '', strtolower($fredkichatid));
+        return 'M-' . substr($hex, -12);
+    }
+
+    /**
+     * The id part of a search term: a full FredKI id, or a reference like "[M-445faf904a86]".
+     *
+     * @param string $term Search term.
+     * @return array [exact id or '', reference suffix or '']
+     */
+    public static function parse_log_search(string $term): array {
+        $term = trim($term, " \t[]");
+        if (preg_match('/^M-([0-9a-f]{6,32})$/i', $term, $m)) {
+            return ['', strtolower($m[1])];
+        }
+        return [$term, ''];
     }
 
     /**

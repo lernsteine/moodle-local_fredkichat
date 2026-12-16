@@ -169,14 +169,26 @@ try {
                 $relaybuffer = '';
             }
         },
-        static function (string $recordid) use ($emit, $state, &$relaybuffer, $client, $bot, $blockid, $ispublic): void {
+        static function (string $recordid) use ($emit, $state, &$relaybuffer, $client, $bot, $blockid, $ispublic, $message): void {
             if ($relaybuffer !== '') {
                 $emit(['type' => 'chunk', 'content' => $relaybuffer]);
                 $relaybuffer = '';
             }
             if (!$ispublic) {
-                $chatid = $client->replacedstate['chatid'] ?? $state['chatid'];
-                bot_helper::log_message($bot, $blockid, (string)$chatid, $recordid);
+                $chatid = (string)($client->replacedstate['chatid'] ?? $state['chatid']);
+                $reference = bot_helper::log_message($bot, $blockid, $chatid, $recordid);
+                if ($reference !== '') {
+                    // First message of a logged chat: show the reference in the chat log of FredKI.
+                    try {
+                        $client->set_abstract(
+                            (string)($client->replacedstate['bearer'] ?? $state['bearer']),
+                            $chatid,
+                            '[' . $reference . '] ' . $message
+                        );
+                    } catch (\Throwable $e) {
+                        debugging('FredKI Chat: chat summary not set: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
+                }
             }
             $emit(['type' => 'done', 'chatid' => $state['chatid'], 'recordid' => $recordid]);
         },

@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2.21 (2026-12-16)
+
+- With the log switched on, the summary of each chat in the FredKI® chat log starts with a short reference like
+  `[M-445faf904a86]` (the chat log of FredKI® shows no ids); the abuse log page finds the person by it.
+
 ## 1.2.20 (2026-12-16)
 
 - Optional abuse log (off by default): for every chat message Moodle notes who sent it, to which chatbot, from which

@@ -29,7 +29,8 @@ admin_externalpage_setup('local_fredkichat_log');
 $context = context_system::instance();
 require_capability('local/fredkichat:viewlog', $context);
 
-$id = trim(optional_param('id', '', PARAM_ALPHANUMEXT));
+$id = trim(optional_param('id', '', PARAM_RAW_TRIMMED));
+$id = preg_replace('/[^0-9A-Za-z\-\[\]]/', '', $id);
 $botid = optional_param('botid', 0, PARAM_INT);
 $day = optional_param('day', '', PARAM_RAW_TRIMMED);
 $search = optional_param('search', 0, PARAM_BOOL);
@@ -74,8 +75,14 @@ if ($search) {
     $where = [];
     $params = [];
     if ($id !== '') {
-        $where[] = '(l.chatid = :chatid OR l.recordid = :recordid)';
-        $params += ['chatid' => $id, 'recordid' => $id];
+        [$exact, $reference] = \local_fredkichat\bot_helper::parse_log_search($id);
+        if ($reference !== '') {
+            $where[] = $DB->sql_like('l.chatid', ':reference', false);
+            $params['reference'] = '%' . $DB->sql_like_escape($reference);
+        } else {
+            $where[] = '(l.chatid = :chatid OR l.recordid = :recordid)';
+            $params += ['chatid' => $exact, 'recordid' => $exact];
+        }
     }
     if ($botid) {
         $where[] = 'l.botid = :botid';
@@ -111,6 +118,7 @@ if ($search) {
                 get_string('user'),
                 get_string('course'),
                 get_string('chatbot', 'local_fredkichat'),
+                get_string('logreference', 'local_fredkichat'),
                 get_string('logchatid', 'local_fredkichat'),
                 get_string('logrecordid', 'local_fredkichat'),
             ];
@@ -128,6 +136,7 @@ if ($search) {
                     html_writer::link(new moodle_url('/user/profile.php', ['id' => $row->userid]), fullname($row)),
                     $course,
                     format_string($bots[$row->botid] ?? (string)$row->botid),
+                    html_writer::tag('code', \local_fredkichat\bot_helper::log_reference($row->chatid)),
                     html_writer::tag('code', s($row->chatid)),
                     html_writer::tag('code', s($row->recordid)),
                 ];

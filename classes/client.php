@@ -328,6 +328,29 @@ class client {
     }
 
     /**
+     * Set the summary of a chat as shown in the chat log of FredKI (FredKI v3 only).
+     *
+     * @param string $bearer Bearer token of the chat.
+     * @param string $chatid Chat id as stored ("v3:agent:chat").
+     * @param string $abstract New summary.
+     */
+    public function set_abstract(string $bearer, string $chatid, string $abstract): void {
+        if (strpos($chatid, self::V3_PREFIX) !== 0) {
+            return;
+        }
+        $parts = explode(':', substr($chatid, strlen(self::V3_PREFIX)), 2);
+        if (count($parts) !== 2) {
+            return;
+        }
+        $this->json_request(
+            'PUT',
+            '/chat/api/v3/application/' . rawurlencode($parts[0]) . '/chat/' . rawurlencode($parts[1]),
+            ['abstract' => \core_text::substr($abstract, 0, 1000)],
+            $bearer
+        );
+    }
+
+    /**
      * Upload one attached file into the FredKI chat (kept by FredKI as a chat file).
      *
      * @param string $bearer Bearer token of the chat.
@@ -455,6 +478,9 @@ class client {
         $options = ['CURLOPT_TIMEOUT' => 30, 'CURLOPT_CONNECTTIMEOUT' => 10];
         if ($method === 'GET') {
             $raw = $curl->get($this->host . $path, [], $options);
+        } else if ($method === 'PUT') {
+            // Moodle's curl::put() only uploads files; send the JSON body as a PUT request instead.
+            $raw = $curl->post($this->host . $path, json_encode($payload ?? []), $options + ['CURLOPT_CUSTOMREQUEST' => 'PUT']);
         } else {
             $raw = $curl->post($this->host . $path, json_encode($payload ?? []), $options);
         }

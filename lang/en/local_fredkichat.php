@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['abuselog'] = 'Abuse log';
 $string['abuselog_desc'] = 'Optional. If switched on, Moodle notes for every chat message who sent it, to which chatbot, from which course and when, together with the chat id and message id in FredKI. The message text is not stored in Moodle (it stays in FredKI). So a problematic question found in the FredKI chat log can be traced back to a person. Only users with the capability "View the FredKI Chat abuse log" can look it up, and every lookup is kept in the Moodle log. Before switching it on, mention it in the privacy notice of the site and, for employees, check whether the works council has to agree. Website visitors (public embedding) are not logged.';
-$string['abuselog_page'] = 'Find out who sent a message in FredKI Chat: enter the chat id or message id from the FredKI chat log, or choose a chatbot and a day. Every lookup is kept in the Moodle log.';
+$string['abuselog_page'] = 'Find out who sent a message in FredKI Chat. With the log switched on, the summary of each chat in the FredKI chat log starts with a reference like [M-445faf904a86]: enter it here. A chat id or message id works as well, or choose a chatbot and a day. Every lookup is kept in the Moodle log.';
 $string['accentcolor'] = 'Accent colour';
 $string['actions'] = 'Actions';
 $string['agent'] = 'FredKI agent';
@@ -146,7 +146,7 @@ $string['logday'] = 'Day';
 $string['logdisabled'] = 'The abuse log is switched off, so no new entries are written. Switch it on in the FredKI Chat settings.';
 $string['logenabled'] = 'Keep an abuse log';
 $string['logenabled_desc'] = 'Note who used which chatbot when (without the message text). Off by default.';
-$string['logid'] = 'Chat id or message id from FredKI';
+$string['logid'] = 'Reference (e.g. M-445faf904a86), chat id or message id';
 $string['loginfailed'] = 'The login to FredKI failed. Please check the service account in the plugin settings.';
 $string['lognothing'] = 'No entries found.';
 $string['logo'] = 'Logo / avatar';
@@ -157,6 +157,7 @@ $string['logoshape_help'] = 'Rectangle with rounded corners keeps the aspect rat
 $string['logoshape_round'] = 'Round';
 $string['logoshape_rounded'] = 'Rectangle with rounded corners';
 $string['logrecordid'] = 'FredKI message id';
+$string['logreference'] = 'Reference in FredKI';
 $string['logretention'] = 'Keep log entries for (days)';
 $string['logretention_desc'] = 'Entries older than this are deleted every night. Default: 180 days, like the chat log in FredKI. When the log is switched off, all entries are deleted.';
 $string['logsearchempty'] = 'Enter an id or choose a chatbot or a day.';
