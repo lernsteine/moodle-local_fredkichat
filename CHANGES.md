@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.17 (2026-12-16)
+
+- Images and documents can be attached in the chat: with the paper clip, by pasting a screenshot with Ctrl+V or by
+  dragging files into the chat. The paper clip appears only if file upload is allowed for the agent in FredKI®
+  (start node of the workflow); allowed types (images, documents), number of files and size come from there.
+- The files go through Moodle to FredKI® (FredKI® 3 chat API), so FredKI® still never receives the IP address of a
+  user. FredKI® keeps them with the chat. Privacy metadata updated.
+
 ## 1.2.16 (2026-12-16)
 
 - New for other FredKI® plugins: `bot_helper::ensure_bot_for_agent()` returns the chatbot design of a FredKI® agent

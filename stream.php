@@ -36,9 +36,10 @@ $publictoken = optional_param('publictoken', '', PARAM_RAW_TRIMMED);
 $ispublic = $publictoken !== '';
 $botid = required_param('botid', PARAM_INT);
 $blockid = optional_param('blockid', 0, PARAM_INT);
-$message = required_param('message', PARAM_RAW_TRIMMED);
+$message = optional_param('message', '', PARAM_RAW_TRIMMED);
 $threadid = required_param('threadid', PARAM_ALPHANUMEXT);
-if ($message === '' || $threadid === '' || core_text::strlen($message) > 8000) {
+$hasfiles = !empty($_FILES['files']['name']) && array_filter((array)$_FILES['files']['name'], 'strlen');
+if (($message === '' && !$hasfiles) || $threadid === '' || core_text::strlen($message) > 8000) {
     throw new moodle_exception('invalidmessage', 'local_fredkichat');
 }
 
@@ -70,9 +71,16 @@ $emit = static function (array $payload, bool $pad = true): void {
 $state = null;
 $setuperror = '';
 $publicsessionkey = '';
+$files = [];
 try {
     bot_helper::check_rate_limit($bot, $ispublic);
     $client = new client((string)get_config('local_fredkichat', 'host'), (string)$bot->token);
+    if ($hasfiles) {
+        $files = bot_helper::uploaded_files($bot, $_FILES['files']);
+        if ($message === '') {
+            $message = get_string('attachonly', 'local_fredkichat', implode(', ', array_column($files, 'name')));
+        }
+    }
 
     if ($ispublic) {
         // Public embeds have no Moodle session. Only the FredKI session state is kept, keyed by the
@@ -167,7 +175,8 @@ try {
                 $relaybuffer = '';
             }
             $emit(['type' => 'done', 'chatid' => $state['chatid'], 'recordid' => $recordid]);
-        }
+        },
+        $files
     );
     if ($ispublic) {
         $update = ['timemodified' => time()];

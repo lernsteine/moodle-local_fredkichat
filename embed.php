@@ -57,6 +57,7 @@ if ($ispublic) {
     $CFG->allowframembedding = true;
 }
 
+$uploadsetting = bot_helper::get_upload_setting($bot);
 $PAGE->requires->js_call_amd('local_fredkichat/chat', 'init', [[
     'botid' => $botid,
     'blockid' => $blockid,
@@ -64,7 +65,13 @@ $PAGE->requires->js_call_amd('local_fredkichat/chat', 'init', [[
     'publictoken' => $ispublic ? bot_helper::create_public_token($bot) : '',
     'endpoint' => (new moodle_url('/local/fredkichat/stream.php'))->out(false),
     'storagekey' => 'local_fredkichat_threads_' . $botid,
+    'upload' => $uploadsetting,
     'strings' => [
+        'attachremove' => get_string('attachremove', 'local_fredkichat'),
+        'attachtoolarge' => get_string('attachtoolarge', 'local_fredkichat', (object)['name' => '{name}',
+            'max' => $uploadsetting['maxmb']]),
+        'attachtoomany' => get_string('attachtoomany', 'local_fredkichat', $uploadsetting['maxfiles']),
+        'attachtype' => get_string('attachtype', 'local_fredkichat', '{name}'),
         'newchat' => get_string('newchat', 'local_fredkichat'),
         'deletechat' => get_string('deletechat', 'local_fredkichat'),
         'error' => get_string('error', 'local_fredkichat'),
@@ -104,6 +111,8 @@ $data = [
         ? format_text($welcomeintro, FORMAT_PLAIN, ['context' => $context, 'filter' => false])
         : s(get_string('welcometext', 'local_fredkichat')),
     'welcomesuggestions' => $suggestions,
+    'canattach' => $uploadsetting['enabled'],
+    'attachaccept' => implode(',', array_map(static fn($e) => '.' . $e, $uploadsetting['extensions'])),
     'haswelcomesuggestions' => !empty($suggestions),
 ];
 foreach (bot_helper::COLOURS as $field => $default) {

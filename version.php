@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_fredkichat';
-$plugin->version = 2026121601;
+$plugin->version = 2026121602;
 $plugin->requires = 2024042200;
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = '1.2.16';
+$plugin->release = '1.2.17';

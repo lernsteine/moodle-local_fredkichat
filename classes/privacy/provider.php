@@ -52,6 +52,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'timemodified' => 'privacy:metadata:bots:timemodified',
         ], 'privacy:metadata:bots');
         $collection->add_external_location_link('fredki', [
+            'attachments' => 'privacy:metadata:fredki:attachments',
             'message' => 'privacy:metadata:fredki:message',
         ], 'privacy:metadata:fredki');
         return $collection;

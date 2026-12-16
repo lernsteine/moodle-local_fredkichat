@@ -230,6 +230,11 @@ export const init = (config) => {
     const str = Object.assign({newchat: '', deletechat: '', error: '', table: ''}, config.strings || {});
     tableLabel = str.table;
     const starterQuestions = root.querySelectorAll('[data-action="starter-question"]');
+    const attachButton = root.querySelector('[data-action="attach"]');
+    const fileInput = root.querySelector('[data-region="file"]');
+    const attachmentList = root.querySelector('[data-region="attachments"]');
+    const upload = Object.assign({enabled: false, extensions: [], maxfiles: 0, maxmb: 0}, config.upload || {});
+    let attachments = [];
 
     let activeReader = null;
     let stopping = false;
@@ -372,20 +377,96 @@ export const init = (config) => {
 
     // Sending, streaming and stopping share one request state, so they stay in one function.
     // eslint-disable-next-line complexity
+    const showAttachmentNotice = (text) => {
+        if (!attachmentList) {
+            return;
+        }
+        attachmentList.hidden = false;
+        const notice = document.createElement('div');
+        notice.className = 'fredkichat-attachment-notice';
+        notice.textContent = text;
+        attachmentList.appendChild(notice);
+        window.setTimeout(() => {
+            notice.remove();
+            attachmentList.hidden = attachments.length === 0 && !attachmentList.querySelector('.fredkichat-attachment-notice');
+        }, 5000);
+    };
+
+    const renderAttachments = () => {
+        if (!attachmentList) {
+            return;
+        }
+        attachmentList.querySelectorAll('.fredkichat-attachment').forEach((chip) => chip.remove());
+        attachments.forEach((file, index) => {
+            const chip = document.createElement('span');
+            chip.className = 'fredkichat-attachment';
+            const name = document.createElement('span');
+            name.textContent = '📎 ' + file.name;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', (str.attachremove || '') + ' ' + file.name);
+            remove.addEventListener('click', () => {
+                attachments.splice(index, 1);
+                renderAttachments();
+            });
+            chip.appendChild(name);
+            chip.appendChild(remove);
+            attachmentList.insertBefore(chip, attachmentList.firstChild);
+        });
+        attachmentList.hidden = attachments.length === 0 && !attachmentList.querySelector('.fredkichat-attachment-notice');
+    };
+
+    const addAttachments = (files) => {
+        if (!upload.enabled) {
+            return;
+        }
+        Array.from(files || []).forEach((file) => {
+            let name = file.name || '';
+            if (!name || /^image\.(png|jpe?g|gif|webp)$/i.test(name)) {
+                // Pasted screenshots have no real name.
+                const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+                const ext = ((file.type || '').split('/')[1] || 'png').replace('jpeg', 'jpg');
+                name = 'image-' + stamp + '.' + ext;
+                file = new File([file], name, {type: file.type});
+            }
+            const extension = name.split('.').pop().toLowerCase();
+            if (!upload.extensions.includes(extension)) {
+                showAttachmentNotice((str.attachtype || '').replace('{name}', name));
+                return;
+            }
+            if (file.size > upload.maxmb * 1024 * 1024) {
+                showAttachmentNotice((str.attachtoolarge || '').replace('{name}', name));
+                return;
+            }
+            if (attachments.length >= upload.maxfiles) {
+                showAttachmentNotice(str.attachtoomany || '');
+                return;
+            }
+            attachments.push(file);
+        });
+        renderAttachments();
+    };
+
     const submit = async() => {
         const message = input.value.trim();
         const thread = activeThread();
-        if (!message || !thread || send.disabled) {
+        const files = attachments.slice();
+        if ((!message && !files.length) || !thread || send.disabled) {
             return;
         }
+        const names = files.map((file) => '📎 ' + file.name).join('\n');
+        const shown = [message, names].filter((part) => part !== '').join('\n');
 
-        appendMessage(messages, 'user', message);
+        appendMessage(messages, 'user', shown);
         scrollToLatest();
-        thread.messages.push({type: 'user', content: message});
-        updateThreadTitle(thread, message);
+        thread.messages.push({type: 'user', content: shown});
+        updateThreadTitle(thread, message || files[0].name);
         saveThreads();
         renderHistory();
         input.value = '';
+        attachments = [];
+        renderAttachments();
         setGenerating(true);
         stopping = false;
         const pending = showThinking();
@@ -552,7 +633,7 @@ export const init = (config) => {
         };
 
         try {
-            const body = new URLSearchParams();
+            const body = new FormData();
             if (config.publictoken) {
                 body.set('publictoken', config.publictoken);
             } else {
@@ -564,17 +645,17 @@ export const init = (config) => {
             }
             body.set('threadid', thread.id);
             body.set('message', message);
+            files.forEach((file) => body.append('files[]', file, file.name));
 
             abortController = new AbortController();
             const response = await fetch(config.endpoint, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                     'Accept': 'text/event-stream',
                     'Cache-Control': 'no-cache',
                 },
                 credentials: 'same-origin',
-                body: body.toString(),
+                body,
                 signal: abortController.signal,
             });
             if (!response.ok || !response.body) {
@@ -718,6 +799,37 @@ export const init = (config) => {
         submit();
     }));
     send.addEventListener('click', submit);
+    if (upload.enabled && attachButton && fileInput) {
+        attachButton.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            addAttachments(fileInput.files);
+            fileInput.value = '';
+        });
+        // Paste an image (e.g. a screenshot) or a copied file. Text keeps its normal paste:
+        // Word or Excel also put a picture of the copied text into the clipboard.
+        input.addEventListener('paste', (event) => {
+            const data = event.clipboardData;
+            if (!data || (data.getData('text/plain') || '').trim() !== '') {
+                return;
+            }
+            const pasted = Array.from(data.files || []).filter((file) => file && file.size > 0);
+            if (pasted.length) {
+                event.preventDefault();
+                addAttachments(pasted);
+            }
+        });
+        root.addEventListener('dragover', (event) => {
+            if (event.dataTransfer && Array.from(event.dataTransfer.types || []).includes('Files')) {
+                event.preventDefault();
+            }
+        });
+        root.addEventListener('drop', (event) => {
+            if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
+                event.preventDefault();
+                addAttachments(event.dataTransfer.files);
+            }
+        });
+    }
     if (stop) {
         stop.addEventListener('click', stopGeneration);
     }

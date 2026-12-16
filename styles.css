@@ -512,6 +512,60 @@ body#page-local-fredkichat-embed #page [role="main"] {
     flex: 0 0 auto;
 }
 
+.fredkichat-composer .fredkichat-attach {
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    color: var(--fredki-text);
+    font-size: 20px;
+    border: 1px solid var(--fredki-border);
+}
+
+.fredkichat-composer .fredkichat-attach:hover {
+    background: var(--fredki-hover);
+}
+
+.fredkichat-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px 0;
+    background: var(--fredki-bot-message);
+    border-top: 1px solid var(--fredki-border);
+    flex: 0 0 auto;
+}
+
+.fredkichat-attachment {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 3px 4px 3px 10px;
+    border: 1px solid var(--fredki-border);
+    border-radius: 999px;
+    background: var(--fredki-hover);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.fredkichat-attachment button {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--fredki-text);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.fredkichat-attachment-notice {
+    width: 100%;
+    font-size: 13px;
+    color: #9f2d27;
+}
+
 .fredkichat-composer button:disabled {
     opacity: .5;
     cursor: wait;

@@ -54,6 +54,8 @@
         "hasprivacy": false,
         "privacyurl": "",
         "hasfeedback": false,
+        "canattach": true,
+        "attachaccept": ".png,.jpg,.pdf",
         "feedbackurl": ""
     }
 }}
@@ -103,7 +105,12 @@
                 </button>
             </div>
 
+            <div class="fredkichat-attachments" data-region="attachments" hidden></div>
             <div class="fredkichat-composer">
+                {{#canattach}}
+                <button type="button" class="fredkichat-attach" data-action="attach" aria-label="{{#str}}attach, local_fredkichat{{/str}}" title="{{#str}}attach, local_fredkichat{{/str}}">📎</button>
+                <input type="file" data-region="file" accept="{{attachaccept}}" multiple hidden>
+                {{/canattach}}
                 <textarea data-region="input" rows="2" aria-label="{{#str}}chatplaceholder, local_fredkichat{{/str}}" placeholder="{{#str}}chatplaceholder, local_fredkichat{{/str}}"></textarea>
                 <button type="button" data-action="send" aria-label="{{#str}}send, local_fredkichat{{/str}}">➤</button>
             </div>

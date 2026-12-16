@@ -48,4 +48,23 @@ final class bot_helper_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         bot_helper::ensure_bot_for_agent('agent-2', 'Agent');
     }
+
+    /**
+     * The upload setting is read from the start node of a workflow; without it nothing can be attached.
+     */
+    public function test_find_upload_setting(): void {
+        $workflow = ['work_flow' => ['nodes' => [['type' => 'base-node', 'properties' => ['node_data' => [
+            'file_upload_enable' => true,
+            'file_upload_setting' => ['image' => true, 'document' => false, 'maxFiles' => 2, 'fileLimit' => 10],
+        ]]]]]];
+        $setting = admin_client::find_upload_setting($workflow);
+        $this->assertTrue($setting['enabled']);
+        $this->assertTrue($setting['image']);
+        $this->assertFalse($setting['document']);
+        $this->assertSame(2, $setting['maxfiles']);
+        $this->assertSame(10, $setting['maxmb']);
+        $this->assertFalse(admin_client::find_upload_setting(['name' => 'Simple agent'])['enabled']);
+        $this->assertTrue(bot_helper::is_image_name('Screenshot.PNG'));
+        $this->assertFalse(bot_helper::is_image_name('notes.pdf'));
+    }
 }

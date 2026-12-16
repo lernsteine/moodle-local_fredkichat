@@ -207,6 +207,95 @@ class bot_helper {
         return $fresh;
     }
 
+    /** File extensions that can be attached as images. */
+    const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+
+    /** File extensions that can be attached as documents. */
+    const DOCUMENT_EXTENSIONS = ['pdf', 'docx', 'txt', 'md', 'html', 'htm', 'csv', 'xlsx', 'xls'];
+
+    /**
+     * Whether files can be attached in the chat of a chatbot, as set for its agent in FredKI.
+     *
+     * @param \stdClass $bot Chatbot record.
+     * @return array ['enabled', 'image', 'document', 'maxfiles', 'maxmb', 'extensions']
+     */
+    public static function get_upload_setting(\stdClass $bot): array {
+        $off = ['enabled' => false, 'image' => false, 'document' => false, 'maxfiles' => 0, 'maxmb' => 0];
+        $agentid = trim((string)($bot->agentid ?? ''));
+        if ($agentid === '') {
+            return $off + ['extensions' => []];
+        }
+        $cache = \cache::make('local_fredkichat', 'agentmeta');
+        $key = 'upload_' . sha1($agentid);
+        $setting = json_decode((string)$cache->get($key), true);
+        if (!is_array($setting)) {
+            try {
+                $setting = admin_client::from_config()->get_upload_setting($agentid);
+            } catch (\moodle_exception $e) {
+                $setting = $off;
+            }
+            $cache->set($key, json_encode($setting));
+        }
+        $setting = array_merge($off, $setting);
+        $extensions = array_merge(
+            $setting['image'] ? self::IMAGE_EXTENSIONS : [],
+            $setting['document'] ? self::DOCUMENT_EXTENSIONS : []
+        );
+        return $setting + ['extensions' => $setting['enabled'] ? $extensions : []];
+    }
+
+    /**
+     * The files attached to a chat message, checked against the upload setting of the chatbot.
+     *
+     * @param \stdClass $bot Chatbot record.
+     * @param array $upload The entry of $_FILES (multiple files).
+     * @return array [['path' => …, 'name' => …, 'mimetype' => …]]
+     */
+    public static function uploaded_files(\stdClass $bot, array $upload): array {
+        $setting = self::get_upload_setting($bot);
+        if (!$setting['enabled']) {
+            throw new \moodle_exception('attachnotallowed', 'local_fredkichat');
+        }
+        $files = [];
+        foreach ((array)($upload['name'] ?? []) as $i => $name) {
+            if ((string)$name === '') {
+                continue;
+            }
+            $name = clean_param((string)$name, PARAM_FILE);
+            $path = (string)($upload['tmp_name'][$i] ?? '');
+            if ((int)($upload['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($path)) {
+                throw new \moodle_exception('attachfailed', 'local_fredkichat', '', s($name));
+            }
+            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if ($name === '' || !in_array($extension, $setting['extensions'], true)) {
+                throw new \moodle_exception('attachtype', 'local_fredkichat', '', s($name));
+            }
+            if ((int)($upload['size'][$i] ?? 0) > $setting['maxmb'] * 1024 * 1024) {
+                throw new \moodle_exception(
+                    'attachtoolarge',
+                    'local_fredkichat',
+                    '',
+                    (object)['name' => s($name), 'max' => $setting['maxmb']]
+                );
+            }
+            $files[] = ['path' => $path, 'name' => $name, 'mimetype' => mimeinfo('type', $name)];
+        }
+        if (count($files) > $setting['maxfiles']) {
+            throw new \moodle_exception('attachtoomany', 'local_fredkichat', '', $setting['maxfiles']);
+        }
+        return $files;
+    }
+
+    /**
+     * Whether a file name is an image for FredKI.
+     *
+     * @param string $name File name.
+     * @return bool
+     */
+    public static function is_image_name(string $name): bool {
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::IMAGE_EXTENSIONS, true);
+    }
+
     /**
      * Return all chatbots indexed by FredKI agent id. Public API for other FredKI plugins.
      *
