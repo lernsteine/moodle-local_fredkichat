@@ -169,10 +169,14 @@ try {
                 $relaybuffer = '';
             }
         },
-        static function (string $recordid) use ($emit, $state, &$relaybuffer): void {
+        static function (string $recordid) use ($emit, $state, &$relaybuffer, $client, $bot, $blockid, $ispublic): void {
             if ($relaybuffer !== '') {
                 $emit(['type' => 'chunk', 'content' => $relaybuffer]);
                 $relaybuffer = '';
+            }
+            if (!$ispublic) {
+                $chatid = $client->replacedstate['chatid'] ?? $state['chatid'];
+                bot_helper::log_message($bot, $blockid, (string)$chatid, $recordid);
             }
             $emit(['type' => 'done', 'chatid' => $state['chatid'], 'recordid' => $recordid]);
         },

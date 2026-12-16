@@ -68,5 +68,26 @@
         <INDEX NAME="timemodified_ix" UNIQUE="false" FIELDS="timemodified"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_fredkichat_log" COMMENT="Who used which chatbot when (no message text), only if the abuse log is switched on">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Moodle user who sent the message"/>
+        <FIELD NAME="botid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="blockid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Block instance the chat was opened from, 0 if none"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Course of the block, 0 if none"/>
+        <FIELD NAME="chatid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Chat id in FredKI"/>
+        <FIELD NAME="recordid" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="" SEQUENCE="false" COMMENT="Message record id in FredKI"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="chatid_ix" UNIQUE="false" FIELDS="chatid"/>
+        <INDEX NAME="recordid_ix" UNIQUE="false" FIELDS="recordid"/>
+        <INDEX NAME="timecreated_ix" UNIQUE="false" FIELDS="timecreated"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

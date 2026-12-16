@@ -1,5 +1,14 @@
 # Changes
 
+## 1.2.20 (2026-12-16)
+
+- Optional abuse log (off by default): for every chat message Moodle notes who sent it, to which chatbot, from which
+  course and when, with the chat id and message id in FredKI®, but not the message text. The new page "Abuse log"
+  finds the person by FredKI® chat id or message id, or by chatbot and day. Only users with the new capability
+  `local/fredkichat:viewlog` can open it (no role has it by default), and every lookup is kept in the Moodle log.
+  Entries are deleted after the retention period (default 180 days) and all of them when the log is switched off.
+  Privacy API: export and deletion. README: notes and text blocks for the privacy notice.
+
 ## 1.2.19 (2026-12-16)
 
 - In the sent message, attachments are shown in their own row below the text: images with a small preview,

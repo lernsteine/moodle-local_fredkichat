@@ -31,7 +31,8 @@ use core_privacy\local\request\writer;
  * Privacy provider for local_fredkichat.
  *
  * Chat messages are not stored in Moodle. They are sent to the configured FredKI instance.
- * The only personal data stored in Moodle is the user who created a chatbot design.
+ * Personal data stored in Moodle: the user who created a chatbot design and, only if the abuse log is
+ * switched on, who used which chatbot when (without the message text).
  *
  * @package    local_fredkichat
  * @copyright  2026 lernsteine.com
@@ -51,6 +52,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'timecreated' => 'privacy:metadata:bots:timecreated',
             'timemodified' => 'privacy:metadata:bots:timemodified',
         ], 'privacy:metadata:bots');
+        $collection->add_database_table('local_fredkichat_log', [
+            'userid' => 'privacy:metadata:log:userid',
+            'botid' => 'privacy:metadata:log:botid',
+            'courseid' => 'privacy:metadata:log:courseid',
+            'chatid' => 'privacy:metadata:log:chatid',
+            'recordid' => 'privacy:metadata:log:recordid',
+            'timecreated' => 'privacy:metadata:log:timecreated',
+        ], 'privacy:metadata:log');
         $collection->add_external_location_link('fredki', [
             'attachments' => 'privacy:metadata:fredki:attachments',
             'message' => 'privacy:metadata:fredki:message',
@@ -67,7 +76,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
     public static function get_contexts_for_userid(int $userid): contextlist {
         global $DB;
         $contextlist = new contextlist();
-        if ($DB->record_exists('local_fredkichat_bots', ['owneruserid' => $userid])) {
+        if (
+            $DB->record_exists('local_fredkichat_bots', ['owneruserid' => $userid])
+                || $DB->record_exists('local_fredkichat_log', ['userid' => $userid])
+        ) {
             $contextlist->add_system_context();
         }
         return $contextlist;
@@ -83,6 +95,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             return;
         }
         $userlist->add_from_sql('owneruserid', 'SELECT owneruserid FROM {local_fredkichat_bots} WHERE owneruserid > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_fredkichat_log}', []);
     }
 
     /**
@@ -113,6 +126,22 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                     (object)['chatbots' => $data]
                 );
             }
+            $log = [];
+            foreach ($DB->get_records('local_fredkichat_log', ['userid' => $userid], 'timecreated') as $entry) {
+                $log[] = (object)[
+                    'chatbot' => (int)$entry->botid,
+                    'course' => (int)$entry->courseid,
+                    'chatid' => $entry->chatid,
+                    'recordid' => $entry->recordid,
+                    'time' => transform::datetime($entry->timecreated),
+                ];
+            }
+            if ($log) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_fredkichat'), get_string('abuselog', 'local_fredkichat')],
+                    (object)['entries' => $log]
+                );
+            }
         }
     }
 
@@ -125,6 +154,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         global $DB;
         if ($context->contextlevel == CONTEXT_SYSTEM) {
             $DB->set_field('local_fredkichat_bots', 'owneruserid', 0);
+            $DB->delete_records('local_fredkichat_log');
         }
     }
 
@@ -143,6 +173,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                     0,
                     ['owneruserid' => (int)$contextlist->get_user()->id]
                 );
+                $DB->delete_records('local_fredkichat_log', ['userid' => (int)$contextlist->get_user()->id]);
             }
         }
     }
@@ -159,5 +190,6 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         [$insql, $params] = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
         $DB->set_field_select('local_fredkichat_bots', 'owneruserid', 0, "owneruserid $insql", $params);
+        $DB->delete_records_select('local_fredkichat_log', "userid $insql", $params);
     }
 }

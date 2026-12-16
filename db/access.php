@@ -33,4 +33,11 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Look up the abuse log (who used which chatbot when). No role gets it by default, only site administrators.
+    'local/fredkichat:viewlog' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
 ];

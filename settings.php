@@ -89,7 +89,32 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
 
+    $page->add(new admin_setting_heading(
+        'local_fredkichat/abuselog',
+        get_string('abuselog', 'local_fredkichat'),
+        get_string('abuselog_desc', 'local_fredkichat')
+    ));
+    $page->add(new admin_setting_configcheckbox(
+        'local_fredkichat/logenabled',
+        get_string('logenabled', 'local_fredkichat'),
+        get_string('logenabled_desc', 'local_fredkichat'),
+        0
+    ));
+    $page->add(new admin_setting_configtext(
+        'local_fredkichat/logretention',
+        get_string('logretention', 'local_fredkichat'),
+        get_string('logretention_desc', 'local_fredkichat'),
+        180,
+        PARAM_INT
+    ));
+
     $ADMIN->add('localplugins', $page);
+    $ADMIN->add('localplugins', new admin_externalpage(
+        'local_fredkichat_log',
+        get_string('abuselog', 'local_fredkichat'),
+        new moodle_url('/local/fredkichat/log.php'),
+        'local/fredkichat:viewlog'
+    ));
     $ADMIN->add('localplugins', new admin_externalpage(
         'local_fredkichat_manage',
         get_string('managebots', 'local_fredkichat'),

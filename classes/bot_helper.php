@@ -297,6 +297,43 @@ class bot_helper {
     }
 
     /**
+     * Note in the abuse log who sent a message to which chatbot (only if the log is switched on; no message text).
+     *
+     * @param \stdClass $bot Chatbot record.
+     * @param int $blockid Block instance the chat was opened from, 0 if none.
+     * @param string $chatid Chat id as stored by the client ("v3:agent:chat" or the FredKI chat id).
+     * @param string $recordid Message record id in FredKI.
+     */
+    public static function log_message(\stdClass $bot, int $blockid, string $chatid, string $recordid): void {
+        global $DB, $USER;
+        if (!get_config('local_fredkichat', 'logenabled') || empty($USER->id) || isguestuser()) {
+            return;
+        }
+        $parts = explode(':', $chatid);
+        $courseid = 0;
+        if ($blockid) {
+            $parent = $DB->get_field('block_instances', 'parentcontextid', ['id' => $blockid]);
+            $context = $parent ? \context::instance_by_id((int)$parent, IGNORE_MISSING) : null;
+            $coursecontext = $context ? $context->get_course_context(false) : null;
+            $courseid = $coursecontext ? (int)$coursecontext->instanceid : 0;
+        }
+        try {
+            $DB->insert_record('local_fredkichat_log', (object)[
+                'userid' => (int)$USER->id,
+                'botid' => (int)$bot->id,
+                'blockid' => $blockid,
+                'courseid' => $courseid,
+                'chatid' => \core_text::substr((string)end($parts), 0, 64),
+                'recordid' => \core_text::substr($recordid, 0, 64),
+                'timecreated' => time(),
+            ]);
+        } catch (\dml_exception $e) {
+            // The chat must not fail because of the log.
+            debugging('FredKI Chat: abuse log entry failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
      * A plain chat icon (speech bubble) for chatbots without a logo.
      *
      * @param int $size Width and height in pixels.
