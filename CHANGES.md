@@ -2,8 +2,8 @@
 
 ## 1.2.15 (2026-12-16)
 
-- The plugin overview (Site administration → Plugins → Plugins overview) now shows a "Settings" link for FredKI® Chat.
 - The list of chatbot designs has a button "FredKI® connection settings" for site administrators.
+- The settings page is reachable at /admin/settings.php?section=local_fredkichat (before: local_fredkichat_settings). Moodle shows no "Settings" link in the plugin overview for local plugins.
 
 ## 1.2.14 (2026-12-15)
 
